@@ -1,0 +1,1131 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description"
+        content="Attention is information routing, not focus. This post explains query, key, and value, specialized heads, induction heads, and why a heatmap is not an explanation.">
+    <meta name="author" content="Adele Chinda">
+
+    <!-- Open Graph / Social Media -->
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="What Are Attention Heads Actually Doing Inside Language Models?">
+    <meta property="og:description"
+        content="Attention is information routing, not focus. This post explains query, key, and value, specialized heads, induction heads, and why a heatmap is not an explanation.">
+    <meta property="og:url" content="https://arrdel.github.io/portfolio/attention-heads.html">
+    <meta property="og:image" content="https://arrdel.github.io/portfolio/images/attention-heads/thumbnail.png">
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="What Are Attention Heads Actually Doing Inside Language Models?">
+    <meta name="twitter:description"
+        content="Attention is information routing, not focus. This post explains query, key, and value, specialized heads, induction heads, and why a heatmap is not an explanation.">
+    <meta name="twitter:image" content="https://arrdel.github.io/portfolio/images/attention-heads/thumbnail.png">
+
+    <!-- Canonical: the Medium original -->
+    <link rel="canonical" href="https://medium.com/@chindahel1/what-are-attention-heads-actually-doing-inside-language-models-23eef45e632a">
+
+    <!-- Favicon -->
+    <link rel="icon" type="image/x-icon" href="images/logo.png">
+    <link rel="apple-touch-icon" href="images/logo.png">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inconsolata:wght@200..900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@100..900&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+        integrity="sha512-iecdLmaskl7CVkqkXNQ/ZH/XLlvWZOJyj7Yy7tcenmpD1ypASozpmT/E0iPtmFIB46ZmdtAc9eNBvH0H/ZpiBw=="
+        crossorigin="anonymous" referrerpolicy="no-referrer" />
+
+    <link rel="stylesheet" href="styles.css">
+
+    <!-- MathJax for LaTeX rendering -->
+    <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+    <script>
+        MathJax = {
+            tex: {
+                inlineMath: [['$', '$'], ['\\(', '\\)']],
+                displayMath: [['$$', '$$'], ['\\[', '\\]']]
+            },
+            svg: {
+                fontCache: 'global'
+            }
+        };
+    </script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+    <title>What Are Attention Heads Actually Doing Inside Language Models?</title>
+</head>
+
+<body>
+    <div class="container">
+        <!-- SIDEBAR -->
+        <aside class="sidebar">
+            <div class="profile">
+                <img src="images/El.jpg" alt="Adele Chinda" class="profile-img">
+                <h1>Adele Chinda</h1>
+                <p class="contact">
+                    <a href="mailto:chindahel1@gmail.com">chindahel1@gmail.com</a><br>
+                    PhD Student<br>
+                    ML Research<br>
+                    Atlanta, Georgia
+                </p>
+                <div class="social-links">
+                    <a href="https://drive.google.com/file/d/1CGYINzGXRJIUxtWzq9gkBMpRgqJ4EECD/view?usp=sharing"
+                        target="_blank" rel="noopener noreferrer" title="CV">CV</a>
+                    <a href="https://www.linkedin.com/in/adele-chinda/" target="_blank" rel="noopener noreferrer"
+                        title="LinkedIn">
+                        <i class="fa-brands fa-linkedin"></i>
+                    </a>
+                    <a href="https://scholar.google.com/citations?user=T6qXvdAAAAAJ&hl=en" target="_blank"
+                        rel="noopener noreferrer" title="Google Scholar">
+                        <i class="fa-solid fa-graduation-cap"></i>
+                    </a>
+                    <a href="https://www.researchgate.net/profile/Adele-Chinda-2?ev=hdr_xprf" target="_blank"
+                        rel="noopener noreferrer" title="ResearchGate">
+                        <i class="fa-brands fa-researchgate"></i>
+                    </a>
+                    <a href="https://github.com/arrdel" target="_blank" rel="noopener noreferrer" title="GitHub">
+                        <i class="fa-brands fa-github"></i>
+                    </a>
+                    <a href="https://medium.com/@chindahel1" target="_blank" rel="noopener noreferrer" title="Medium">
+                        <i class="fa-brands fa-medium"></i>
+                    </a>
+                </div>
+            </div>
+
+            <!-- Navigation Menu -->
+            <nav class="sidebar-nav">
+                <ul>
+                    <li><a href="index.html" class="nav-link">Home</a></li>
+                    <li><a href="blog.html" class="nav-link">Blog</a></li>
+                </ul>
+            </nav>
+        </aside>
+
+        <!-- MAIN CONTENT -->
+        <main class="main-content">
+            <!-- BLOG POST -->
+            <article class="blog-post">
+                <!-- Post Header -->
+                <header class="post-header">
+                    <span class="post-category">Interpretability, Attention</span>
+                    <h1>What Are Attention Heads Actually Doing Inside Language Models?</h1>
+                    <div class="post-meta">
+                        <span class="post-date"><i class="fas fa-calendar"></i> December 1, 2026</span>
+                        <span class="post-author"><i class="fas fa-user"></i> Adele Chinda</span>
+                        <span class="post-reading-time"><i class="fas fa-clock"></i> 14 min read</span>
+                    </div>
+                </header>
+
+                <p
+                    style="margin-top: 10px; padding: 16px 20px; background-color: var(--background-alt); border-radius: 6px; border-left: 4px solid var(--link-color);">
+                    <strong>Originally published on Medium on December 1, 2026.</strong> Read the original at
+                    <a href="https://medium.com/@chindahel1/what-are-attention-heads-actually-doing-inside-language-models-23eef45e632a"
+                        target="_blank">medium.com/@chindahel1</a>.
+                </p>
+
+                <!-- Post Featured Image -->
+                <!-- IMAGE: content-based thumbnail generated for this post (not the profile photo);
+                     file: images/attention-heads/thumbnail.png, upload via browser, the GitHub connector cannot push binaries -->
+                <figure class="post-featured-image">
+                    <img src="images/attention-heads/thumbnail.png"
+                        alt="Attention heads: routing information between tokens">
+                    <figcaption>Attention heads route information between tokens. This post unpacks how.</figcaption>
+                </figure>
+
+                <!-- Post Content -->
+                <div class="post-content">
+                    <p>
+<em>We call it attention. We visualize it with colorful heatmaps. But what is actually happening inside a neural network when one word attends to another? The answer is more interesting than you might think.</em>
+</p>
+
+                    <p>
+Imagine asking an AI model to complete this sentence:
+</p>
+
+                    <p>
+<strong>"The animal didn't cross the street because it was too..."</strong>
+</p>
+
+                    <p>
+What does <em>it</em> refer to? The animal? The street?
+</p>
+
+                    <p>
+To answer correctly, the model needs to connect information across different parts of the sentence. It needs to retrieve something it encountered earlier, understand how the pieces relate, and use that information to predict what comes next.
+</p>
+
+                    <p>
+This is where attention comes in.
+</p>
+
+                    <p>
+If you've spent any time reading about modern language models, you've probably encountered the term <em>attention</em>. It appears everywhere: research papers, technical discussions, architecture diagrams, and almost every explanation of how transformers work.
+</p>
+
+                    <p>
+The original Transformer paper even made it the centerpiece of its title: <a href="https://arxiv.org/abs/1706.03762" target="_blank">Attention Is All You Need</a>.
+</p>
+
+                    <p>
+But here's something I've always found interesting: <strong>we talk about attention constantly, yet we don't always understand what an individual attention head is actually doing.</strong>
+</p>
+
+                    <p>
+Most explanations show a heatmap of colored lines connecting words, tell us that the model is "paying attention" to important tokens, and move on.
+</p>
+
+                    <p>
+That visualization is useful, but it can also create the wrong mental model.
+</p>
+
+                    <p>
+Attention isn't quite the same as human attention. A language model isn't consciously focusing on certain words while ignoring others.
+</p>
+
+                    <p>
+A better way to think about it is this:
+</p>
+
+                    <p>
+<strong>Attention is an information-routing mechanism.</strong>
+</p>
+
+                    <p>
+It determines which tokens can send information to other tokens, how much information gets transferred, and how different pieces of a sequence influence one another.
+</p>
+
+                    <p>
+And once you understand that, some fascinating things about language models start to make sense.
+</p>
+
+                    <p>
+Let's unpack it.
+</p>
+
+                    <h2>1. First, what actually happens when a model pays attention?</h2>
+
+                    <p>
+A transformer processes text as a sequence of tokens. A token might be an entire word, part of a word, or even a punctuation mark.
+</p>
+
+                    <p>
+Each token is represented by a vector: essentially, a collection of numbers encoding information about that token and its context.
+</p>
+
+                    <p>
+But a token doesn't operate in isolation.
+</p>
+
+                    <p>
+Consider:
+</p>
+
+                    <p>
+<em>"The dog chased the ball because it was excited."</em>
+</p>
+
+                    <figure>
+                        <img src="images/attention-heads/qkv-search-engine.jpg"
+                            alt="Query, key, value: a search engine inside the model">
+                        <figcaption>Query, key, value: a search engine inside the model</figcaption>
+                    </figure>
+
+                    <p>
+To understand the sentence, the model needs to establish relationships between different tokens. The word <em>it</em> needs information about the earlier words to build an appropriate representation.
+</p>
+
+                    <p>
+Attention provides a mechanism for doing this.
+</p>
+
+                    <p>
+For every token, the model creates three different representations:
+</p>
+
+                    <ul>
+<li><strong>Query (Q):</strong> What information am I looking for?</li>
+<li><strong>Key (K):</strong> What information do I have that another token might need?</li>
+<li><strong>Value (V):</strong> What information should I actually send?</li>
+</ul>
+
+                    <p>
+Think of it as a search engine operating inside the neural network.
+</p>
+
+                    <p>
+Imagine you're searching through a collection of documents. Your search query is compared against the descriptions of those documents. The most relevant documents contribute more information to your final result.
+</p>
+
+                    <p>
+Attention works similarly.
+</p>
+
+                    <p>
+Each token produces a query, compares it against the keys of other tokens, and uses the resulting scores to determine how much information to retrieve from their values.
+</p>
+
+                    <p>
+Mathematically, this is expressed as:
+</p>
+
+                    <p>
+\[
+\text{Attention}(Q,K,V)=
+\text{softmax}\left(\frac{QK^T}{\sqrt{d_k}}\right)V
+\]
+</p>
+
+                    <p>
+You don't need to memorize this equation to understand the idea.
+</p>
+
+                    <p>
+The important parts are:
+</p>
+
+                    <ol>
+<li>The query-key comparison determines which tokens are relevant to one another.</li>
+<li>Softmax converts the scores into weights that sum to one.</li>
+<li>Those weights determine how much information is collected from each token's value.</li>
+</ol>
+
+                    <p>
+The result is an updated representation of the token.
+</p>
+
+                    <p>
+In other words, a token doesn't simply look at another token. It retrieves a learned transformation of the information that token carries.
+</p>
+
+                    <p>
+And this distinction matters.
+</p>
+
+                    <p>
+The model learns the query, key, and value transformations during training. Nobody explicitly tells it that a pronoun should search for its antecedent or that a verb should retrieve information about its subject.
+</p>
+
+                    <p>
+Those behaviors emerge because learning to predict language rewards useful information-routing patterns.
+</p>
+
+                    <p>
+<strong>Attention is essentially a learned communication system between tokens.</strong>
+</p>
+
+                    <p>
+But if every token only had one attention mechanism, the model would have a serious limitation.
+</p>
+
+                    <p>
+It would have to use the same information-routing strategy for everything.
+</p>
+
+                    <p>
+That's why transformers have multiple attention heads.
+</p>
+
+                    <h2>2. Why do transformers need multiple attention heads?</h2>
+
+                    <p>
+Consider everything a model might need to understand in a single sentence.
+</p>
+
+                    <p>
+It might need to:
+</p>
+
+                    <ul>
+<li>Identify the relationship between a subject and its verb.</li>
+<li>Determine which noun a pronoun refers to.</li>
+<li>Retrieve information from a previous sentence.</li>
+<li>Recognize a repeated pattern.</li>
+<li>Connect a word to something that appeared much earlier in the sequence.</li>
+</ul>
+
+                    <p>
+These are different information-retrieval problems.
+</p>
+
+                    <p>
+One attention mechanism would have to combine all these relationships into a single operation.
+</p>
+
+                    <figure>
+                        <img src="images/attention-heads/multi-head-attention.jpg"
+                            alt="Multi-head attention: one team, different jobs">
+                        <figcaption>One team, different jobs: each head routes information differently</figcaption>
+                    </figure>
+
+                    <p>
+Multi-head attention gives the model a way around this.
+</p>
+
+                    <p>
+Instead of having one attention mechanism, the transformer runs several attention heads in parallel. Each head has its own query, key, and value projections.
+</p>
+
+                    <p>
+This means different heads can learn different ways of routing information.
+</p>
+
+                    <p>
+Their outputs are then combined to produce an updated representation.
+</p>
+
+                    <p>
+A useful analogy is a research team.
+</p>
+
+                    <p>
+Imagine several researchers examining the same document. One focuses on grammatical relationships, another tracks recurring patterns, and another retrieves relevant information from earlier sections.
+</p>
+
+                    <p>
+They examine the same material, but they are looking for different things.
+</p>
+
+                    <p>
+Attention heads work in a somewhat similar way.
+</p>
+
+                    <p>
+And this leads to one of the most interesting discoveries in transformer interpretability:
+</p>
+
+                    <p>
+<strong>Attention heads often develop surprisingly specialized behaviors, even though nobody explicitly assigns them those jobs.</strong>
+</p>
+
+                    <h2>3. What do individual attention heads actually learn?</h2>
+
+                    <p>
+When researchers began investigating trained transformers, they discovered that attention heads were not simply performing interchangeable operations.
+</p>
+
+                    <p>
+Some heads learned recognizable patterns of behavior.
+</p>
+
+                    <p>
+Here are a few particularly interesting examples.
+</p>
+
+                    <h3>A. Heads that track grammatical relationships</h3>
+
+                    <p>
+Some attention heads consistently connect words that have specific grammatical relationships.
+</p>
+
+                    <p>
+For example, a head might connect a determiner to its noun, a verb to its direct object, or a preposition to the noun it governs.
+</p>
+
+                    <p>
+In the sentence:
+</p>
+
+                    <p>
+<em>"The scientist discovered a new planet."</em>
+</p>
+
+                    <p>
+A syntactic head might learn to connect <em>discovered</em> with <em>scientist</em> or <em>planet</em>.
+</p>
+
+                    <p>
+Nobody explicitly programmed this head to understand grammar.
+</p>
+
+                    <p>
+It emerged because grammatical relationships provide useful information for predicting language.
+</p>
+
+                    <p>
+Clark and colleagues explored these behaviors in their 2019 paper, <a href="https://arxiv.org/abs/1906.04341" target="_blank">What Does BERT Look At?</a>.
+</p>
+
+                    <h3>B. Induction heads: How models learn patterns from examples</h3>
+
+                    <p>
+This is probably one of my favorite discoveries in transformer interpretability.
+</p>
+
+                    <p>
+In 2022, researchers at Anthropic, including Chris Olah and colleagues, described a mechanism called <strong>induction heads</strong>.
+</p>
+
+                    <figure>
+                        <img src="images/attention-heads/induction-head.jpg"
+                            alt="The induction head: learning a pattern from one example">
+                        <figcaption>One head, two steps: match the previous occurrence, then copy what came next</figcaption>
+                    </figure>
+
+                    <p>
+These heads help explain an important aspect of in-context learning: a model's ability to recognize and continue patterns from examples provided in its prompt.
+</p>
+
+                    <p>
+Consider this sequence:
+</p>
+
+                    <p>
+<em>"apple ... banana ... apple ..."</em>
+</p>
+
+                    <p>
+If the model has already encountered the pattern:
+</p>
+
+                    <p>
+<em>"apple ... banana"</em>
+</p>
+
+                    <p>
+it can use that previous occurrence to predict that <em>banana</em> might follow the second <em>apple</em>.
+</p>
+
+                    <p>
+An induction head helps implement this behavior.
+</p>
+
+                    <p>
+It essentially performs two operations:
+</p>
+
+                    <ol>
+<li>It identifies an earlier occurrence of the current token.</li>
+<li>It retrieves the token that followed that earlier occurrence.</li>
+</ol>
+
+                    <p>
+This is a surprisingly simple mechanism, but its implications are significant.
+</p>
+
+                    <p>
+It provides a concrete example of how a transformer can learn to recognize patterns in context without having a separately programmed algorithm for every possible pattern.
+</p>
+
+                    <p>
+Researchers also found that induction heads emerge during training in a recognizable phase change, and that disrupting them can impair in-context learning.
+</p>
+
+                    <p>
+If you're interested in understanding how models acquire capabilities during training, this is an excellent place to start.
+</p>
+
+                    <p>
+Paper: <a href="https://arxiv.org/abs/2209.11895" target="_blank">In-context Learning and Induction Heads</a>.
+</p>
+
+                    <h3>C. Attention sinks: The head that keeps looking at the beginning</h3>
+
+                    <p>
+Not every attention head behaves in a way that immediately makes sense.
+</p>
+
+                    <p>
+Researchers discovered that some heads consistently assign substantial attention to the first token in a sequence, regardless of what that token represents.
+</p>
+
+                    <p>
+At first, this seems strange.
+</p>
+
+                    <p>
+Why would a model repeatedly attend to the first token when the information it needs might be somewhere else?
+</p>
+
+                    <p>
+The explanation is surprisingly practical.
+</p>
+
+                    <p>
+Attention weights must sum to one. Sometimes a head needs somewhere to direct attention weight even when no particular token is relevant. The first token can serve as a convenient destination for that excess weight.
+</p>
+
+                    <p>
+This behavior became known as an <strong>attention sink</strong>.
+</p>
+
+                    <p>
+It is more than an interesting observation. It has practical consequences for models that process long, continuously growing sequences.
+</p>
+
+                    <p>
+The 2023 paper <a href="https://arxiv.org/abs/2309.17453" target="_blank">Efficient Streaming Language Models with Attention Sinks</a> showed how retaining the initial tokens alongside a recent window of tokens can help maintain stable generation in streaming settings.
+</p>
+
+                    <h3>D. Some attention heads are surprisingly unnecessary</h3>
+
+                    <p>
+Here's another interesting finding.
+</p>
+
+                    <p>
+Not every attention head contributes meaningfully to a model's performance.
+</p>
+
+                    <p>
+Voita and colleagues demonstrated in 2019 that many heads could be removed with little impact on model quality, while a smaller subset carried much more important functionality.
+</p>
+
+                    <p>
+This tells us something important about how neural networks learn.
+</p>
+
+                    <p>
+They don't necessarily develop perfectly efficient internal architectures. Training can produce redundancy, specialization, and behaviors that overlap.
+</p>
+
+                    <p>
+Sometimes multiple heads perform similar functions. Sometimes a head is important only for particular inputs.
+</p>
+
+                    <p>
+This is also why researchers study head pruning as a potential model-compression technique.
+</p>
+
+                    <p>
+The bigger picture is that attention heads are not a collection of identical components.
+</p>
+
+                    <p>
+They can develop specialized roles, and understanding those roles gives us a window into the internal organization of transformers.
+</p>
+
+                    <p>
+If you want to see some of this yourself, BertViz is a good place to start. It lets you load a model like BERT, type in a sentence, and inspect what each head in each layer is actually attending to. The syntactic heads and the attention sinks are both visible there, in real models, not just in papers.
+</p>
+
+                    <h2>4. Here's the problem: Do attention maps actually explain what a model is thinking?</h2>
+
+                    <figure>
+                        <img src="images/attention-heads/heatmap-vs-circuit.jpg"
+                            alt="Attention map vs circuit: a heatmap is not an explanation">
+                        <figcaption>Routing is not the same as reasoning: a heatmap shows where information flows, a circuit shows whether it matters</figcaption>
+                    </figure>
+
+                    <p>
+If you've ever seen a transformer visualization, you've probably encountered an attention heatmap.
+</p>
+
+                    <p>
+It typically shows tokens along the horizontal and vertical axes, with brighter regions indicating stronger attention weights.
+</p>
+
+                    <p>
+These visualizations can be fascinating.
+</p>
+
+                    <p>
+You might see a word attending strongly to another word several positions away and immediately conclude that you've discovered the model's reasoning process.
+</p>
+
+                    <p>
+But there's a problem.
+</p>
+
+                    <p>
+<strong>Seeing where a model directs attention is not the same as understanding why it makes a prediction.</strong>
+</p>
+
+                    <p>
+This question sparked a significant debate in machine learning research.
+</p>
+
+                    <p>
+In 2019, Jain and Wallace published <a href="https://arxiv.org/abs/1902.10186" target="_blank">Attention is not Explanation</a>.
+</p>
+
+                    <p>
+Their argument was that attention weights should not automatically be treated as explanations of model predictions.
+</p>
+
+                    <p>
+They demonstrated that substantially different attention distributions could sometimes produce similar predictions. They also found that attention weights did not always align with other measures of feature importance.
+</p>
+
+                    <p>
+Wiegreffe and Pinter responded with <a href="https://arxiv.org/abs/1908.04626" target="_blank">Attention is not not Explanation</a>, arguing that attention can still provide meaningful explanations under appropriate conditions.
+</p>
+
+                    <p>
+Both sides raised important points.
+</p>
+
+                    <p>
+The practical lesson is more nuanced than simply declaring attention useful or useless.
+</p>
+
+                    <p>
+An attention weight tells us how much a token's value contributes to another token's attention output.
+</p>
+
+                    <p>
+But the value itself is not simply the original word. It is a learned transformation of the token's representation, which already contains information accumulated through previous layers.
+</p>
+
+                    <p>
+Furthermore, the attention output is only one part of the computation that determines the model's final prediction.
+</p>
+
+                    <p>
+A token can receive substantial attention without making a decisive contribution to the final output. Conversely, a relatively small contribution can matter significantly depending on the surrounding computation.
+</p>
+
+                    <p>
+This is why interpreting attention requires more than looking at heatmaps.
+</p>
+
+                    <p>
+Researchers increasingly investigate <strong>circuits</strong>: connected computational pathways involving multiple attention heads and other components across different layers.
+</p>
+
+                    <p>
+For example, the induction-head mechanism is not simply one head operating independently. It involves multiple components working together to identify previous occurrences and retrieve the associated continuation.
+</p>
+
+                    <p>
+The distinction is important.
+</p>
+
+                    <p>
+A heatmap tells you something about information routing.
+</p>
+
+                    <p>
+A circuit-level investigation attempts to explain how multiple operations combine to produce a particular behavior.
+</p>
+
+                    <p>
+And ideally, that explanation should survive an intervention: if you disrupt the proposed mechanism, does the behavior change in the way your hypothesis predicts?
+</p>
+
+                    <p>
+That is a much stronger standard of evidence.
+</p>
+
+                    <h2>5. Attention has limitations, and they affect the models we use every day</h2>
+
+                    <p>
+Attention is powerful, but its design comes with practical limitations.
+</p>
+
+                    <p>
+Two are particularly important.
+</p>
+
+                    <h3>The computational cost of looking at everything</h3>
+
+                    <p>
+In standard full self-attention, every token can compare its query against the keys of every other token.
+</p>
+
+                    <p>
+For a sequence of length \(N\), this produces an attention matrix with \(N \times N\) entries.
+</p>
+
+                    <p>
+The computational cost therefore grows quadratically with sequence length:
+</p>
+
+                    <p>
+\[
+O(N^2)
+\]
+</p>
+
+                    <p>
+What does this mean in practice?
+</p>
+
+                    <p>
+If you double the sequence length, the attention computation grows approximately fourfold.
+</p>
+
+                    <p>
+If you increase it by a factor of ten, the number of token-to-token comparisons grows by a factor of one hundred.
+</p>
+
+                    <p>
+This is one reason why extending context windows has been such an important engineering challenge.
+</p>
+
+                    <p>
+Researchers have explored several approaches to address this, including:
+</p>
+
+                    <ul>
+<li>Sliding-window attention, which restricts attention to nearby tokens.</li>
+<li>Grouped-query attention, which shares key and value representations across groups of query heads.</li>
+<li>More efficient attention implementations that reduce memory movement and improve hardware utilization.</li>
+</ul>
+
+                    <p>
+The goal is to make models process longer sequences without making inference prohibitively expensive.
+</p>
+
+                    <h3>Having a large context window doesn't mean a model can use all of it</h3>
+
+                    <p>
+This is perhaps an even more interesting limitation.
+</p>
+
+                    <p>
+In 2023, Liu and colleagues published <a href="https://arxiv.org/abs/2307.03172" target="_blank">Lost in the Middle</a>.
+</p>
+
+                    <p>
+They investigated how language models retrieve information from long contexts and discovered a striking pattern.
+</p>
+
+                    <p>
+Models often performed better when relevant information appeared near the beginning or end of the input, while performance deteriorated when that information was placed somewhere in the middle.
+</p>
+
+                    <p>
+Think about that for a moment.
+</p>
+
+                    <p>
+A model might technically accept a context containing 100,000 tokens, but that doesn't guarantee it can reliably retrieve and use every relevant piece of information within those tokens.
+</p>
+
+                    <p>
+The distinction between <em>having access to information</em> and <em>effectively using information</em> is fundamental.
+</p>
+
+                    <p>
+A large context window is not necessarily a large usable memory.
+</p>
+
+                    <p>
+And this is an important reminder that architectural capabilities and actual model behavior are not always the same thing.
+</p>
+
+                    <h2>6. What changes when we move from language models to diffusion and multimodal models?</h2>
+
+                    <p>
+This is where attention becomes particularly interesting to me.
+</p>
+
+                    <p>
+Much of our understanding of attention heads and their specialized behaviors comes from studying autoregressive transformers.
+</p>
+
+                    <p>
+These models generate text sequentially, predicting one token after another.
+</p>
+
+                    <p>
+But not every model generates information that way.
+</p>
+
+                    <h3>Attention in diffusion language models</h3>
+
+                    <p>
+Diffusion language models approach generation differently.
+</p>
+
+                    <p>
+Rather than generating a sequence strictly from left to right, they start with a noisy or partially masked sequence and progressively refine it over multiple denoising steps.
+</p>
+
+                    <p>
+This changes the information-routing problem.
+</p>
+
+                    <p>
+In a conventional autoregressive transformer, causal attention prevents a token from accessing future tokens.
+</p>
+
+                    <p>
+In a typical bidirectional diffusion language model, tokens can attend to information on both sides of the sequence.
+</p>
+
+                    <p>
+There is no fixed left-to-right generation process governing every attention operation.
+</p>
+
+                    <p>
+That raises some fascinating questions.
+</p>
+
+                    <p>
+Do the same specialized attention heads emerge in diffusion language models?
+</p>
+
+                    <p>
+Can we identify equivalents of induction heads when generation happens through iterative refinement rather than sequential prediction?
+</p>
+
+                    <p>
+How do attention patterns change as the model moves from an initially noisy sequence toward a coherent sentence?
+</p>
+
+                    <p>
+Are different heads responsible for different stages of denoising?
+</p>
+
+                    <p>
+These are not merely architectural questions. They are questions about how information is represented, retrieved, and transformed during generation.
+</p>
+
+                    <p>
+We understand considerably less about the internal circuits of diffusion language models than we do about their autoregressive counterparts.
+</p>
+
+                    <p>
+For researchers interested in mechanistic interpretability, this creates an interesting opportunity.
+</p>
+
+                    <h3>Attention in multimodal models</h3>
+
+                    <p>
+Now consider a model that receives both text and an image.
+</p>
+
+                    <p>
+Suppose you give it a picture of a red car parked beside a blue building and ask:
+</p>
+
+                    <p>
+<em>"What color is the car on the left?"</em>
+</p>
+
+                    <p>
+The model needs to connect language with visual information.
+</p>
+
+                    <p>
+This introduces another important mechanism: <strong>cross-attention</strong>.
+</p>
+
+                    <p>
+Unlike self-attention, where tokens exchange information within the same sequence, cross-attention allows representations from one modality to retrieve information from another.
+</p>
+
+                    <p>
+For example, text tokens can attend to image patches.
+</p>
+
+                    <p>
+The word <em>red</em> might retrieve information from the image region containing the car, while <em>building</em> might retrieve information from a different region.
+</p>
+
+                    <p>
+This creates an opportunity to investigate whether a model is genuinely grounding language in visual information or relying on misleading correlations.
+</p>
+
+                    <p>
+One question I find particularly interesting is whether different attention heads specialize in different visual properties.
+</p>
+
+                    <p>
+For example:
+</p>
+
+                    <ul>
+<li>Are some heads more responsible for spatial relationships?</li>
+<li>Do others primarily carry color information?</li>
+<li>Are object identity and spatial localization handled by the same heads?</li>
+<li>How does this information move between visual and textual representations?</li>
+</ul>
+
+                    <p>
+In my own work on multimodal interpretability, these are the kinds of questions I find worth investigating.
+</p>
+
+                    <p>
+The interesting part isn't simply identifying which image patches receive the most attention.
+</p>
+
+                    <p>
+It's understanding what information is being transferred, how it is transformed, and whether that information actually contributes to the model's final behavior.
+</p>
+
+                    <p>
+That distinction brings us back to the central question of this article: understanding attention means understanding information flow, not just visualizing it.
+</p>
+
+                    <h2>7. Why should we care about what attention heads are doing?</h2>
+
+                    <p>
+It might seem like a fairly narrow research question.
+</p>
+
+                    <p>
+After all, why spend so much time studying individual components of a neural network when we could simply focus on improving the model's performance?
+</p>
+
+                    <p>
+I think there are several reasons.
+</p>
+
+                    <p>
+<strong>First, understanding attention helps us understand model behavior.</strong>
+</p>
+
+                    <p>
+When a model fails to retrieve information, makes an incorrect prediction, or struggles with a long context, we need ways to investigate the internal computation responsible.
+</p>
+
+                    <p>
+Attention is one of the mechanisms through which information moves inside transformers. Understanding its behavior gives us an important starting point.
+</p>
+
+                    <p>
+<strong>Second, it helps us move beyond surface-level explanations.</strong>
+</p>
+
+                    <p>
+A model producing the correct answer doesn't necessarily mean we understand how it arrived there.
+</p>
+
+                    <p>
+If we want to make meaningful progress in mechanistic interpretability, we need explanations that go beyond plausible-looking visualizations.
+</p>
+
+                    <p>
+We need hypotheses, experiments, and interventions that reveal which internal components actually contribute to a behavior.
+</p>
+
+                    <p>
+<strong>Third, understanding these mechanisms could help us build better architectures.</strong>
+</p>
+
+                    <p>
+The limitations of attention have motivated research into more efficient ways of processing long sequences, managing memory, and routing information.
+</p>
+
+                    <p>
+Understanding what existing attention heads do, and where they struggle, can help inform the design of future architectures.
+</p>
+
+                    <p>
+And finally, as models become increasingly multimodal, the question becomes even more important.
+</p>
+
+                    <p>
+We are no longer interested only in how models connect words to other words.
+</p>
+
+                    <p>
+We want to understand how they connect language, images, audio, spatial information, and eventually more complex representations of the world.
+</p>
+
+                    <p>
+That requires a much deeper understanding of information flow inside neural networks.
+</p>
+
+                    <h2>Final thoughts: Attention is not the same as understanding</h2>
+
+                    <p>
+There's something fascinating about attention.
+</p>
+
+                    <p>
+At its mathematical core, it is a relatively straightforward operation: compare vectors, calculate weights, and combine information.
+</p>
+
+                    <p>
+Yet when this operation is repeated across dozens of layers and multiple attention heads, the resulting system can learn grammatical relationships, recognize patterns, retrieve information from context, and support surprisingly sophisticated behavior.
+</p>
+
+                    <p>
+Nobody explicitly programs each head to perform these specialized functions.
+</p>
+
+                    <p>
+They emerge through training.
+</p>
+
+                    <p>
+But we should be careful not to confuse discovering a pattern with understanding the entire mechanism behind it.
+</p>
+
+                    <p>
+A colorful attention map is a starting point, not a complete explanation. Identifying a specialized head is interesting, but understanding how that head contributes to a larger computational circuit is far more valuable.
+</p>
+
+                    <p>
+And perhaps that's the bigger lesson of mechanistic interpretability:
+</p>
+
+                    <p>
+<strong>If we want to understand what neural networks are doing, we need to move beyond what their outputs look like and investigate the computations that produce them.</strong>
+</p>
+
+                    <p>
+The more we understand how information flows through these systems, the closer we get to understanding how their capabilities emerge, where their limitations come from, and how we might build better ones.
+</p>
+
+                    <p>
+That's what makes studying attention heads so interesting to me. We're not just studying a mathematical operation. We're trying to understand the internal mechanisms of systems that are becoming increasingly capable.
+</p>
+
+                    <p>
+And there is still a lot we don't know.
+</p>
+
+                    <h2>References and further reading</h2>
+
+                    <p>
+If you want to explore the research behind this article, these are excellent starting points:
+</p>
+
+                    <ol>
+<li><strong><a href="https://arxiv.org/abs/1706.03762" target="_blank">Attention Is All You Need</a></strong> (Vaswani et al., 2017). The original Transformer paper.</li>
+<li><strong><a href="https://arxiv.org/abs/1906.04341" target="_blank">What Does BERT Look At?</a></strong> (Clark et al., 2019). An investigation of attention-head specialization.</li>
+<li><strong><a href="https://arxiv.org/abs/1905.09418" target="_blank">Analyzing Multi-Head Self-Attention</a></strong> (Voita et al., 2019). Specialized heads and attention pruning.</li>
+<li><strong><a href="https://arxiv.org/abs/1902.10186" target="_blank">Attention is not Explanation</a></strong> (Jain and Wallace, 2019). Why attention weights should not automatically be treated as explanations.</li>
+<li><strong><a href="https://transformer-circuits.pub/2021/framework/index.html" target="_blank">A Mathematical Framework for Transformer Circuits</a></strong> (Elhage et al., 2021). A foundational exploration of transformer circuits.</li>
+<li><strong><a href="https://arxiv.org/abs/2209.11895" target="_blank">In-context Learning and Induction Heads</a></strong> (Olsson et al., 2022). How induction heads help explain in-context learning.</li>
+<li><strong><a href="https://arxiv.org/abs/2307.03172" target="_blank">Lost in the Middle</a></strong> (Liu et al., 2023). How language models use information in long contexts.</li>
+<li><strong><a href="https://arxiv.org/abs/2309.17453" target="_blank">Efficient Streaming Language Models with Attention Sinks</a></strong> (Xiao et al., 2023). Understanding attention sinks and efficient streaming generation.</li>
+</ol>
+
+                    <p>
+<em>If you enjoyed this article, follow along as I explore transformers, diffusion models, multimodal learning, and mechanistic interpretability. There is a lot happening beneath the surface of modern AI, and I think it's worth understanding.</em>
+</p>
+
+                    <!-- Back to Blog Link -->
+                    <div class="post-footer">
+                        <a href="blog.html" class="back-to-blog"><i class="fas fa-arrow-left"></i> Back to Blog</a>
+                    </div>
+                </div>
+            </article>
+
+            <!-- Related Posts -->
+            <aside class="related-posts">
+                <h3>Related Articles</h3>
+                <ul>
+                    <li><a href="thinking-without-words.html">Thinking without words: verbal chain-of-thought vs latent and trajectory-based reasoning</a></li>
+                    <li><a href="can-we-read-a-models-mind-probing.html">Can we read a model's mind? What probing actually tells us (and what it does not)</a></li>
+                    <li><a href="in-context-learning.html">How does a model learn from examples it was never trained on?</a></li>
+                </ul>
+            </aside>
+        </main>
+    </div>
+
+    <!-- FOOTER -->
+    <footer class="footer">
+        <div class="footer-content">
+            <p class="footer-copyright">&copy; 2026 Adele Chinda. All rights reserved.</p>
+            <p class="footer-credit">
+                Built with <span class="heart">❤</span> using the <a
+                    href="https://github.com/eliahuhorwitz/Academic-project-page-template" target="_blank">Academic
+                    Project Page Template</a> adapted from <a href="https://nerfies.github.io"
+                    target="_blank">Nerfies</a>
+            </p>
+        </div>
+    </footer>
+</body>
+
+</html>
