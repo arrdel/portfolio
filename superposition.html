@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description"
+        content="One neuron, many meanings. Superposition explains why models pack more features than dimensions, and sparse autoencoders are how researchers unpack them.">
+    <meta name="author" content="Adele Chinda">
+
+    <!-- Open Graph / Social Media -->
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="Why One Neuron Means Many Things: Superposition and the Hunt for Features Inside Language Models">
+    <meta property="og:description"
+        content="One neuron, many meanings. Superposition explains why models pack more features than dimensions, and sparse autoencoders are how researchers unpack them.">
+    <meta property="og:url" content="https://arrdel.github.io/portfolio/superposition.html">
+    <meta property="og:image" content="https://arrdel.github.io/portfolio/images/superposition/thumbnail.png">
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Why One Neuron Means Many Things: Superposition and the Hunt for Features Inside Language Models">
+    <meta name="twitter:description"
+        content="One neuron, many meanings. Superposition explains why models pack more features than dimensions, and sparse autoencoders are how researchers unpack them.">
+    <meta name="twitter:image" content="https://arrdel.github.io/portfolio/images/superposition/thumbnail.png">
+
+    <!-- Canonical: the Medium original -->
+    <link rel="canonical" href="https://medium.com/@chindahel1/why-one-neuron-means-many-things-superposition-and-the-hunt-for-features-inside-language-models-2cb3080a8248">
+
+    <!-- Favicon -->
+    <link rel="icon" type="image/x-icon" href="images/logo.png">
+    <link rel="apple-touch-icon" href="images/logo.png">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inconsolata:wght@200..900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@100..900&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+        integrity="sha512-iecdLmaskl7CVkqkXNQ/ZH/XLlvWZOJyj7Yy7tcenmpD1ypASozpmT/E0iPtmFIB46ZmdtAc9eNBvH0H/ZpiBw=="
+        crossorigin="anonymous" referrerpolicy="no-referrer" />
+
+    <link rel="stylesheet" href="styles.css">
+
+    <!-- MathJax for LaTeX rendering -->
+    <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+    <script>
+        MathJax = {
+            tex: {
+                inlineMath: [['$', '$'], ['\\(', '\\)']],
+                displayMath: [['$$', '$$'], ['\\[', '\\]']]
+            },
+            svg: {
+                fontCache: 'global'
+            }
+        };
+    </script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+    <title>Why One Neuron Means Many Things: Superposition and the Hunt for Features Inside Language Models</title>
+</head>
+
+<body>
+    <div class="container">
+        <!-- SIDEBAR -->
+        <aside class="sidebar">
+            <div class="profile">
+                <img src="images/El.jpg" alt="Adele Chinda" class="profile-img">
+                <h1>Adele Chinda</h1>
+                <p class="contact">
+                    <a href="mailto:chindahel1@gmail.com">chindahel1@gmail.com</a><br>
+                    PhD Student<br>
+                    ML Research<br>
+                    Atlanta, Georgia
+                </p>
+                <div class="social-links">
+                    <a href="https://drive.google.com/file/d/1CGYINzGXRJIUxtWzq9gkBMpRgqJ4EECD/view?usp=sharing"
+                        target="_blank" rel="noopener noreferrer" title="CV">CV</a>
+                    <a href="https://www.linkedin.com/in/adele-chinda/" target="_blank" rel="noopener noreferrer"
+                        title="LinkedIn">
+                        <i class="fa-brands fa-linkedin"></i>
+                    </a>
+                    <a href="https://scholar.google.com/citations?user=T6qXvdAAAAAJ&hl=en" target="_blank"
+                        rel="noopener noreferrer" title="Google Scholar">
+                        <i class="fa-solid fa-graduation-cap"></i>
+                    </a>
+                    <a href="https://www.researchgate.net/profile/Adele-Chinda-2?ev=hdr_xprf" target="_blank"
+                        rel="noopener noreferrer" title="ResearchGate">
+                        <i class="fa-brands fa-researchgate"></i>
+                    </a>
+                    <a href="https://github.com/arrdel" target="_blank" rel="noopener noreferrer" title="GitHub">
+                        <i class="fa-brands fa-github"></i>
+                    </a>
+                    <a href="https://medium.com/@chindahel1" target="_blank" rel="noopener noreferrer" title="Medium">
+                        <i class="fa-brands fa-medium"></i>
+                    </a>
+                </div>
+            </div>
+
+            <!-- Navigation Menu -->
+            <nav class="sidebar-nav">
+                <ul>
+                    <li><a href="index.html" class="nav-link">Home</a></li>
+                    <li><a href="blog.html" class="nav-link">Blog</a></li>
+                </ul>
+            </nav>
+        </aside>
+
+        <!-- MAIN CONTENT -->
+        <main class="main-content">
+            <!-- BLOG POST -->
+            <article class="blog-post">
+                <!-- Post Header -->
+                <header class="post-header">
+                    <span class="post-category">Interpretability, Superposition</span>
+                    <h1>Why One Neuron Means Many Things: Superposition and the Hunt for Features Inside Language Models</h1>
+                    <div class="post-meta">
+                        <span class="post-date"><i class="fas fa-calendar"></i> December 8, 2026</span>
+                        <span class="post-author"><i class="fas fa-user"></i> Adele Chinda</span>
+                        <span class="post-reading-time"><i class="fas fa-clock"></i> 10 min read</span>
+                    </div>
+                </header>
+
+                <p
+                    style="margin-top: 10px; padding: 16px 20px; background-color: var(--background-alt); border-radius: 6px; border-left: 4px solid var(--link-color);">
+                    <strong>Originally published on Medium on December 8, 2026.</strong> Read the original at
+                    <a href="https://medium.com/@chindahel1/why-one-neuron-means-many-things-superposition-and-the-hunt-for-features-inside-language-models-2cb3080a8248"
+                        target="_blank">medium.com/@chindahel1</a>.
+                </p>
+
+                <!-- Post Featured Image -->
+                <!-- IMAGE: superposition illustration as thumbnail per Adele Dec 8, 2026 (2048x1152 PNG resized from the superposition-geometry figure, not the profile photo);
+                     file: images/superposition/thumbnail.png, upload via browser, the GitHub connector cannot push binaries -->
+                <figure class="post-featured-image">
+                    <img src="images/superposition/thumbnail.png"
+                        alt="Superposition: many feature directions packed into a low-dimensional space">
+                    <figcaption>Superposition: many feature directions packed into a low-dimensional space. This post unpacks how.</figcaption>
+                </figure>
+
+                <!-- Post Content -->
+                <div class="post-content">
+                    <p>
+<em>Open up a language model and look at a single neuron, and you will probably find it responding to a confusing grab bag of unrelated things. That is not a bug in your measurement. It is a clue about how these models store information, and it has launched one of the most active research programs in interpretability.</em>
+</p>
+
+                    <p>
+Here is a puzzle that has frustrated researchers for years.
+</p>
+
+                    <p>
+You train a neural network. It learns to do something impressive. Naturally, you want to understand how. So you pick a single neuron inside the model, feed the model lots of text, and record what makes that neuron fire.
+</p>
+
+                    <p>
+If neurons were tidy, you would expect something like: &quot;this neuron detects questions,&quot; or &quot;this neuron detects past tense verbs.&quot;
+</p>
+
+                    <p>
+Instead, you get something like: &quot;this neuron fires for cat pictures, the word &#x27;fur&#x27;, car wheels, and the tops of human heads.&quot;
+</p>
+
+                    <p>
+That example is not made up. It comes from early work trying to interpret neurons in vision models, and versions of it show up everywhere. A single neuron responds to several concepts that seem to have nothing to do with each other. Researchers call this <strong>polysemanticity</strong>: one neuron, many meanings.
+</p>
+
+                    <p>
+For a long time, this was treated as an annoyance. Maybe neurons are just messy. Maybe interpretability at the neuron level is a dead end.
+</p>
+
+                    <p>
+Then a cleaner explanation emerged, and it changed how a lot of us think about what is inside these models. The explanation has a name borrowed from physics: <strong>superposition</strong>.
+</p>
+
+                    <p>
+This post explains what superposition is, why models do it, and how a tool called a <strong>sparse autoencoder</strong> is being used to undo it. It also covers the honest debate about whether that tool is revealing real structure or manufacturing it.
+</p>
+
+                    <h2>1. The problem: neurons are the wrong unit</h2>
+
+                    <p>
+Start with the naive picture of a neural network.
+</p>
+
+                    <p>
+A layer has some number of neurons. Each neuron computes a number. It is tempting to imagine each neuron as a little detector for one concept: one for &quot;is a question,&quot; one for &quot;mentions a person,&quot; one for &quot;is in French.&quot;
+</p>
+
+                    <p>
+The problem is arithmetic. A language model needs to represent an enormous number of concepts. Not just words, but facts, styles, syntactic roles, emotional tones, programming constructs, named entities, and combinations of all of these. The number of concepts a good model tracks is plausibly in the millions.
+</p>
+
+                    <p>
+Now look at the size of the layers. A large model&#x27;s residual stream might have a few thousand dimensions. Even counting every neuron in every layer, there are far fewer neurons than concepts the model clearly knows about.
+</p>
+
+                    <p>
+So the naive picture cannot be right. There are not enough neurons to give every concept its own dedicated detector.
+</p>
+
+                    <p>
+Something else must be going on. Either the model represents concepts in a distributed way that we cannot decompose, or it is packing multiple concepts into the same neurons somehow.
+</p>
+
+                    <p>
+Superposition is the second option, and it turns out to be surprisingly concrete.
+</p>
+
+                    <figure>
+                        <img src="images/superposition/one-neuron-many-meanings.jpg"
+                            alt="A polysemantic neuron firing for unrelated concepts, versus a clean monosemantic feature">
+                        <figcaption>A polysemantic neuron firing for unrelated concepts, versus a clean monosemantic feature</figcaption>
+                    </figure>
+
+                    <h2>2. Superposition: more features than dimensions</h2>
+
+                    <p>
+The key paper here is Anthropic&#x27;s <em>Toy Models of Superposition</em> (Elhage et al., 2022). The setup is deliberately tiny: train a small network to reconstruct sparse input features through a narrow bottleneck, and watch what geometry it learns.
+</p>
+
+                    <p>
+The finding is elegant. When the input features are <strong>sparse</strong>, meaning any given feature is active only rarely, the network learns to represent <strong>more features than it has dimensions</strong>. It does this by assigning each feature a direction in the activation space, and letting those directions overlap.
+</p>
+
+                    <p>
+Think of it this way. Suppose you have a 2D plane and you want to store directions for many concepts. You can place, say, five directions around a circle, evenly spaced like the points of a pentagon. None of them are perfectly perpendicular to each other, so they interfere slightly. But if only one or two features are active at a time, the interference is small and manageable. You have stored five features in two dimensions.
+</p>
+
+                    <p>
+Scale that intuition up. In a few thousand dimensions, a model can store vastly more feature directions than it has dimensions, as long as only a small fraction of features are active on any given input. The price is interference: features are not perfectly separable, and reading them out takes some care. The benefit is capacity: the model can know about far more things than its width suggests.
+</p>
+
+                    <p>
+This immediately explains polysemantic neurons. A neuron is just one coordinate axis. A feature is a direction, which generally points diagonally across many axes. When you look at a single neuron, you are seeing the projection of many different feature directions onto that one axis. Of course it looks like a grab bag. You are looking at the shadow of many objects at once.
+</p>
+
+                    <p>
+The conclusion is important enough to state plainly:
+</p>
+
+                    <p>
+<strong>The natural unit of a neural network is probably not the neuron. It is the feature: a direction in activation space.</strong>
+</p>
+
+                    <p>
+If that is true, interpretability becomes a concrete technical problem. We need a method that takes a model&#x27;s activations and decomposes them into the features the model is actually using.
+</p>
+
+                    <figure>
+                        <img src="images/superposition/superposition-geometry.jpg"
+                            alt="Superposition geometry: many feature directions packed into a low-dimensional space, with sparse activation keeping interference low">
+                        <figcaption>Superposition geometry: many feature directions packed into a low-dimensional space, with sparse activation keeping interference low</figcaption>
+                    </figure>
+
+                    <h2>3. Sparse autoencoders: a dictionary for activations</h2>
+
+                    <p>
+The main tool for this is the <strong>sparse autoencoder</strong>, or SAE.
+</p>
+
+                    <p>
+The idea comes from an older technique called dictionary learning, and the mechanics are simple to describe:
+</p>
+
+                    <ol>
+<li>Take an activation vector from inside the model, say from the residual stream at some layer. It has, for example, a few thousand dimensions.</li>
+<li><strong>Encode</strong> it into a much larger space, often 10 to 100 times wider. This larger space is the dictionary, and each position in it corresponds to a candidate feature.</li>
+<li>Force <strong>sparsity</strong>: only a small number of dictionary entries are allowed to be active at once. This is usually done with a penalty on total activation, or by keeping only the top-k entries.</li>
+<li><strong>Decode</strong> back down to the original dimension, and train the whole thing so the reconstruction matches the original activation as closely as possible.</li>
+</ol>
+
+                    <p>
+The training pressure is what does the work. The SAE has to reconstruct a rich activation vector using only a handful of active dictionary entries. The only way to do that well, across millions of different inputs, is for the dictionary entries to line up with the recurring ingredients the model itself uses. In other words, the features.
+</p>
+
+                    <p>
+When this works, the results are striking. Anthropic&#x27;s <em>Towards Monosemanticity</em> (Bricken et al., 2023) applied SAEs to a small one-layer transformer and extracted thousands of features that were far cleaner than the underlying neurons: features for specific languages, for DNA sequences, for particular syntactic constructions. Each feature fired for one recognizable thing. Monosemantic, in the jargon.
+</p>
+
+                    <p>
+Then the approach scaled. In <em>Scaling Monosemanticity</em> (Temple et al., 2024), Anthropic trained SAEs on Claude 3 Sonnet, a production model, and extracted millions of features, including features for concepts as specific as the Golden Gate Bridge, famous people, and particular kinds of code vulnerabilities. OpenAI reported a similar result the same year, training an SAE with 16 million features on GPT-4 activations (Gao et al., 2024). Google DeepMind released Gemma Scope, a public suite of SAEs for the Gemma 2 models, so that anyone could experiment.
+</p>
+
+                    <p>
+This is the moment the field shifted. Interpretability went from &quot;neurons are messy, good luck&quot; to &quot;here is a browsable dictionary of millions of candidate concepts inside a frontier model.&quot;
+</p>
+
+                    <figure>
+                        <img src="images/superposition/sparse-autoencoder.jpg"
+                            alt="How a sparse autoencoder works: encode to a wide sparse dictionary, decode back, train on reconstruction">
+                        <figcaption>How a sparse autoencoder works: encode to a wide sparse dictionary, decode back, train on reconstruction</figcaption>
+                    </figure>
+
+                    <h2>4. The part that feels like science fiction: steering</h2>
+
+                    <p>
+Finding features is interesting. Being able to <strong>use</strong> them is where it gets consequential.
+</p>
+
+                    <p>
+Because a feature is a direction in activation space, you can intervene on it. Add more of that direction to the model&#x27;s activations and you amplify the concept. Subtract it and you suppress the concept. This is called <strong>steering</strong>, and the famous demonstration is Golden Gate Claude.
+</p>
+
+                    <p>
+Anthropic found the Golden Gate Bridge feature in Claude 3 Sonnet, clamped it to a high value, and released the resulting model for a day. The model became obsessed. Asked who it was, it said it was the Golden Gate Bridge. Asked for a recipe, it worked the bridge in. It is a funny demo, but the underlying point is serious: a single direction, identified by an unsupervised method, causally controls a coherent, high-level behavior.
+</p>
+
+                    <p>
+Steering generalizes beyond party tricks. Researchers have used feature steering to adjust refusal behavior, sycophancy, honesty-related tendencies, and style. And the same features can be used in the other direction, for <strong>monitoring</strong>: if you have a feature that reliably fires when a model is producing deceptive or dangerous content, you can watch it during deployment, even when the output text looks benign.
+</p>
+
+                    <p>
+This is why safety teams care about SAEs. A dictionary of features is potentially a set of dials and sensors for a system we otherwise treat as a black box.
+</p>
+
+                    <figure>
+                        <img src="images/superposition/steering-feature.jpg"
+                            alt="Steering with a feature: amplifying one direction in activation space changes behavior in a coherent way">
+                        <figcaption>Steering with a feature: amplifying one direction in activation space changes behavior in a coherent way</figcaption>
+                    </figure>
+
+                    <h2>5. The honest debate: real features, or artifacts?</h2>
+
+                    <p>
+Here is where I want to be careful, because the SAE story is often told with more confidence than the evidence supports. There is a real debate, and both sides have a point.
+</p>
+
+                    <p>
+<strong>The case that features are real:</strong>
+</p>
+
+                    <ul>
+<li>The features are interpretable without being trained to be. Nobody labels them. A human looks at the inputs that activate a feature most, and a coherent concept is usually obvious.</li>
+<li>Steering works. Intervening on a feature produces the predicted behavioral change, which is causal evidence, not just correlation.</li>
+<li>Features recur across training runs and model families. Similar concepts show up in SAEs trained independently, which is hard to explain if they were pure noise.</li>
+<li>The superposition theory predicted this structure before SAEs confirmed it at scale. The toy models told us what to look for.</li>
+</ul>
+
+                    <p>
+<strong>The case for skepticism:</strong>
+</p>
+
+                    <ul>
+<li><strong>Reconstruction is lossy.</strong> An SAE typically recovers most, but not all, of the model&#x27;s behavior when its reconstruction is substituted back in. The missing part might contain exactly the structure we care about.</li>
+<li><strong>Feature splitting and absorption.</strong> Train a bigger SAE and one feature often splits into several narrower ones. Train a smaller one and distinct concepts get absorbed into a single feature. This raises an uncomfortable question: is there a true number of features, or does the dictionary size decide what we find?</li>
+<li><strong>SAEs find structure in random models too.</strong> Apply the method to an untrained network and you can still extract features that look interpretable. Interpretability of a feature is therefore weaker evidence than it first appears.</li>
+<li><strong>Completeness is unproven.</strong> Even a perfect dictionary of features at one layer does not tell you how the model <em>computes</em> with them. Features are nouns. We still need the verbs: the circuits that connect them.</li>
+</ul>
+
+                    <p>
+My own read, for what it is worth: the steering results are the strongest evidence, because they are causal. A pure artifact would be unlikely to produce such coherent, predictable behavior changes. But &quot;features are real&quot; and &quot;we have found the model&#x27;s true ontology&quot; are very different claims, and only the first is well supported. The dictionary is a lens, and like every lens, it has a resolution limit and some distortion.
+</p>
+
+                    <p>
+The healthiest way to think about SAEs today is as the best decomposition tool we have, not as a finished map of the model&#x27;s mind.
+</p>
+
+                    <h2>6. Why this matters beyond interpretability</h2>
+
+                    <p>
+Three reasons this line of work matters even if you never train an SAE yourself.
+</p>
+
+                    <p>
+<strong>First, it changes what &quot;understanding a model&quot; means.</strong> The superposition picture says models store knowledge in a compressed, overlapping format that is efficient for them and awkward for us. A lot of confusing model behavior, including some forms of hallucination and brittle generalization, may partly be interference between features that share space. That is a hypothesis, not a settled fact, but it is a testable one, which is progress.
+</p>
+
+                    <p>
+<strong>Second, it gives safety work a handle.</strong> Monitoring and steering at the feature level are qualitatively different from filtering outputs. If we can reliably detect internal states associated with deception, or suppress features associated with harmful capabilities, that is a layer of control that does not depend on the model choosing to behave. The reliability bar for that is high, and we are not there yet, but the direction is clear.
+</p>
+
+                    <p>
+<strong>Third, the idea travels.</strong> Most SAE work so far is on autoregressive transformers, but nothing about superposition is specific to them. Multimodal models, which fuse text and image representations into shared spaces, are natural candidates for the same analysis: are visual and textual concepts stored as shared feature directions, or parallel ones? Diffusion language models, which build text by iteratively refining a whole sequence rather than predicting one token at a time, raise an even more interesting version of the question: do features sharpen gradually across denoising steps, and can we watch a concept form? This is close to my own research direction, and it is mostly open.
+</p>
+
+                    <h2>The takeaway</h2>
+
+                    <p>
+A neuron firing for cats, wheels, and fur is not evidence that neural networks are inscrutable. It is evidence that we were looking at the wrong unit.
+</p>
+
+                    <p>
+Models pack far more concepts than they have dimensions, by storing features as overlapping directions and relying on sparsity to keep the interference manageable. Sparse autoencoders give us a way to unpack that representation into something a human can read, steer, and monitor. The unpacking is imperfect, and the debate about how faithful it is remains live.
+</p>
+
+                    <p>
+But the shift in framing is real. We went from staring at messy neurons to holding a dictionary. The dictionary is incomplete and occasionally misleading. It is still the closest thing we have to a table of contents for what a model knows.
+</p>
+
+                    <h3>References</h3>
+
+                    <ul>
+<li>Elhage et al. (2022), <em>Toy Models of Superposition</em>, Anthropic.</li>
+<li>Bricken et al. (2023), <em>Towards Monosemanticity: Decomposing Language Models With Dictionary Learning</em>, Anthropic.</li>
+<li>Cunningham et al. (2023), <em>Sparse Autoencoders Find Highly Interpretable Features in Language Models</em>.</li>
+<li>Temple et al. (2024), <em>Scaling Monosemanticity: Extracting Interpretable Features from Claude 3 Sonnet</em>, Anthropic.</li>
+<li>Gao et al. (2024), <em>Scaling and Evaluating Sparse Autoencoders</em>, OpenAI.</li>
+<li>Lieberum et al. (2024), <em>Gemma Scope: Open Sparse Autoencoders Everywhere All At Once on Gemma 2</em>, Google DeepMind.</li>
+</ul>
+
+                    <p>
+<em>I am a PhD candidate in Computer Science at Georgia State University, working on diffusion language models, multimodal models, and interpretability. I write a weekly explainer on how modern ML systems actually work.</em>
+</p>
+
+                    <!-- Back to Blog Link -->
+                    <div class="post-footer">
+                        <a href="blog.html" class="back-to-blog"><i class="fas fa-arrow-left"></i> Back to Blog</a>
+                    </div>
+                </div>
+            </article>
+
+            <!-- Related Posts -->
+            <aside class="related-posts">
+                <h3>Related Articles</h3>
+                <ul>
+                    <li><a href="attention-heads.html">What Are Attention Heads Actually Doing Inside Language Models?</a></li>
+                    <li><a href="can-we-read-a-models-mind-probing.html">Can we read a model's mind? What probing actually tells us (and what it does not)</a></li>
+                    <li><a href="thinking-without-words.html">Thinking without words: verbal chain-of-thought vs latent and trajectory-based reasoning</a></li>
+                </ul>
+            </aside>
+        </main>
+    </div>
+
+    <!-- FOOTER -->
+    <footer class="footer">
+        <div class="footer-content">
+            <p class="footer-copyright">&copy; 2026 Adele Chinda. All rights reserved.</p>
+            <p class="footer-credit">
+                Built with <span class="heart">❤</span> using the <a
+                    href="https://github.com/eliahuhorwitz/Academic-project-page-template" target="_blank">Academic
+                    Project Page Template</a> adapted from <a href="https://nerfies.github.io"
+                    target="_blank">Nerfies</a>
+            </p>
+        </div>
+    </footer>
+</body>
+
+</html>
